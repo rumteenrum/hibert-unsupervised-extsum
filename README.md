@@ -4,6 +4,22 @@ This repository studies whether a hierarchical transformer's existing sentence-l
 
 The current workflow supports **STAS and HIBERT**, cached model outputs, controlled ranking comparisons and paired statistical evaluation. It builds on MSc thesis work at the University of Padova, supervised by Prof. Tomaso Erseghe. The original thesis scripts remain available; current research lives in [`analysis/`](analysis/).
 
+## CNN/DailyMail test results
+
+Directed attention improved ROUGE-1, ROUGE-2, and ROUGE-L for STAS and both HIBERT configurations on the full **11,490-article test split** with NeuSum preprocessing. Each row shows the change from the model's original ranking to its directed ranking.
+
+| Model | ROUGE-1 | ROUGE-2 | ROUGE-L | Mean ROUGE | Mean gain (95% CI) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| STAS | 40.27 → 40.79 | 17.72 → 18.02 | 36.50 → 36.93 | 31.49 → **31.91** | **+0.42** [+0.32, +0.52] |
+| HIBERT (STAS prefix) | 37.46 → 39.05 | 15.40 → 16.63 | 33.73 → 35.21 | 28.86 → **30.30** | **+1.44** [+1.32, +1.56] |
+| HIBERT (full graph) | 36.44 → 38.44 | 14.58 → 16.17 | 32.72 → 34.60 | 27.92 → **29.74** | **+1.82** [+1.70, +1.95] |
+
+Mean ROUGE averages the three F1 scores on a 0–100 scale. Gains are in ROUGE points with paired bootstrap confidence intervals. The HIBERT prefix comparison uses the same document prefix as STAS. The full graph comparison uses up to 30 sentences per article.
+
+Lead-3, which selects the first three sentences, scored **31.10** mean ROUGE on the same split. Directed STAS achieved the highest absolute score in these comparisons, while HIBERT gained more from reranking. How much of the improvement comes from attention beyond sentence position remains open.
+
+All three comparisons used the same directed weights chosen on STAS validation data. Each baseline and directed pair used the same salience scores, candidate sentences, and trigram blocking. See the [fixed-setting evaluation runner](analysis/run_directed_test.py).
+
 ## Method
 
 For a document's sentence-attention graph `G`, `G[j, i]` is attention from source sentence `j` to candidate sentence `i`. The graph has a zero diagonal and normalized rows. Split incoming attention by sentence order:
@@ -24,7 +40,6 @@ Direction also introduces a preference for earlier sentences: they have more lat
 
 ## Current research scope
 
-- Original directed STAS and HIBERT have received validation and fixed-setting test evaluation. HIBERT is compared both on a graph restricted to the STAS sentence prefix and on its full available graph.
 - Residual-direction variants and a position-only control are separate experiments; they do not replace the original reference.
 - A denser validation grid reuses scores for identical document/summary selections to avoid repeated ROUGE computation. It is exploratory work conducted after original test evaluation, not independent confirmation.
 - Fresh validation controls, matching-preprocessing PACSUM comparisons and a second dataset remain unfinished. Superiority over prior directional methods and a redundancy mechanism are not established.
